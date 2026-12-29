@@ -3,6 +3,7 @@ from __future__ import annotations
 from itertools import combinations, permutations
 from unittest.mock import MagicMock
 
+import pytest
 from pytest import mark
 
 from gtfu.cli import HELP_FLAGS, MARKDOWN_FLAGS, main
@@ -83,3 +84,28 @@ def test_with_invalid_but_ok_argument(
     assert mock_print_help_message.call_count == 0
     assert mock_prompt_url.call_count == 0
     mock_core_main.assert_called_once_with("example_url", True)
+
+
+@mark.parametrize("flag", ["-q", "--quiet"])
+def test_quiet_keeps_markdown_on_stdout(flag, mocker, capsys):
+    copy = mocker.patch("pyperclip.copy")
+    main([flag, "example_url", "-m"])
+    expected = "[Example Title](https://example_url)"
+    copy.assert_called_once_with(expected)
+    assert capsys.readouterr().out == expected + "\n"
+
+
+@mark.parametrize("flag", ["-v", "--verbose", "-vv"])
+def test_verbose_output(flag, mocker, capsys):
+    copy = mocker.patch("pyperclip.copy")
+    main(["example_url", flag])
+    copy.assert_called_once_with("Example Title")
+    output = capsys.readouterr().out
+    assert "Output format: plain text" in output
+    assert ("Characters copied: 13" in output) == (flag == "-vv")
+
+
+def test_conflicting_output_options(mock_core_main):
+    with pytest.raises(SystemExit, match="quiet"):
+        main(["--quiet", "-v", "example_url"])
+    mock_core_main.assert_not_called()
