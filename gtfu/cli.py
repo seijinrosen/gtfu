@@ -23,6 +23,9 @@ Command line tool to Get pageTitle From Url.
 [bold]Options:[/bold]
   [blue]-m, --markdown[/blue]  The page title will be copied to the clipboard in markdown format.
 
+  [blue]-q, --quiet[/blue]     Print only the copied title or Markdown link.
+  [blue]-v, --verbose[/blue]   Show the output format. Use -vv for the character count too.
+
 [bold]Global options:[/bold]
   [blue]-h, --help[/blue]      Show this help message and exit.
   [blue]-V, --version[/blue]   Show program's version number and exit.
@@ -96,9 +99,17 @@ def main(args: list[str]) -> None:
         print_version()
         return
 
+    quiet = includes(args, {"-q", "--quiet"})
+    verbosity = args.count("-v") + args.count("--verbose") + 2 * args.count("-vv")
+    if quiet and verbosity:
+        sys.exit("Cannot combine --quiet and --verbose.")
+
     user_input_url = next(filterfalse(lambda x: x.startswith("-"), args), "")
     is_markdown = includes(args, MARKDOWN_FLAGS)
     if user_input_url == "":
         user_input_url, is_markdown = prompt(is_markdown)
 
-    core.main(user_input_url, is_markdown)
+    if quiet or verbosity:
+        core.main(user_input_url, is_markdown, verbosity=-1 if quiet else verbosity)
+    else:
+        core.main(user_input_url, is_markdown)

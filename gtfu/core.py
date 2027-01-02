@@ -29,11 +29,17 @@ def normalize_url(user_input_url: str) -> str:
     return "https://" + user_input_url
 
 
-def main(user_input_url: str, is_markdown: bool) -> None:
+def main(user_input_url: str, is_markdown: bool, *, verbosity: int = 0) -> None:
     url = normalize_url(user_input_url)
-    console.print("[bold]Requesting...:", url)
+    if verbosity >= 0:
+        console.print("[bold]Requesting...:", url)
+    if verbosity > 0:
+        console.print("Output format:", "Markdown" if is_markdown else "plain text")
     to_copied = get_title_from_url(url, is_markdown)
-    console.print("Success!:thumbs_up:", style="bold green")
     pyperclip.copy(to_copied)  # type: ignore
-    console.print("Copied to the clipboard:", style="bold")
+    if verbosity >= 0:
+        console.print("Success!:thumbs_up:", style="bold green")
+        if verbosity > 1:
+            console.print("Characters copied:", len(to_copied))
+        console.print("Copied to the clipboard:", style="bold")
     print(to_copied)
